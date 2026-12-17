@@ -28,3 +28,6 @@ INSTRUCCIONES_PORTAFOLIO_CLAUDECODE.md
 
 # Configuración local de Claude Code
 .claude/
+
+.agents/
+instrucciones_portafolio_claude_code_v2_2026_12_15.md
