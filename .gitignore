@@ -1,3 +1,5 @@
-.git
-agents/
+﻿node_modules/
+dist/
+.agents/
+.claude/
 instrucciones_portafolio_claude_code_v2_2026_12_15.md
