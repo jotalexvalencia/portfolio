@@ -1,13 +1,6 @@
 // d:\02-tic\mi-portfolio\src\js\main.js
 
 document.addEventListener('DOMContentLoaded', () => {
-  const mainNav = document.getElementById('main-nav');
-  const mainElement = document.querySelector('main');
-  const toggleThemeButton = document.getElementById('toggle-theme');
-  const toggleLanguageButton = document.getElementById('toggle-language');
-  let currentTheme = localStorage.getItem('theme') || 'light';
-  let currentLanguage = localStorage.getItem('language') || 'es';
-
   // --- ICONOS ---
   const sunIcon = '☀️'; // Icono para tema claro
   const moonIcon = '🌙'; // Icono para tema oscuro
@@ -15,6 +8,80 @@ document.addEventListener('DOMContentLoaded', () => {
   const ES_CLASS = 'es';
   const EN_CLASS = 'en';
   const HIDDEN_CLASS = 'hidden';
+
+  const UI_STRINGS = {
+    es: {
+      themeToDark: 'Cambiar a tema oscuro',
+      themeToLight: 'Cambiar a tema claro',
+      languageToEn: 'Cambiar a inglés',
+      languageToEs: 'Cambiar a español',
+      carouselPause: 'Pausar carrusel',
+      carouselPlay: 'Reproducir carrusel'
+    },
+    en: {
+      themeToDark: 'Switch to dark theme',
+      themeToLight: 'Switch to light theme',
+      languageToEn: 'Switch to English',
+      languageToEs: 'Switch to Spanish',
+      carouselPause: 'Pause carousel',
+      carouselPlay: 'Play carousel'
+    }
+  };
+
+  const mainNav = document.getElementById('main-nav');
+  const mainElement = document.querySelector('main');
+  const toggleThemeButton = document.getElementById('toggle-theme');
+  const toggleLanguageButton = document.getElementById('toggle-language');
+  const carouselToggle = document.getElementById('carousel-toggle');
+  const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let currentTheme = readStorage('theme') === 'dark' ? 'dark' : 'light';
+  let currentLanguage = readStorage('language') === EN_CLASS ? EN_CLASS : ES_CLASS;
+  let currentStrings = UI_STRINGS[currentLanguage === ES_CLASS ? 'es' : 'en'];
+  let carouselPaused = false;
+  let swiper = null;
+
+  function readStorage(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+
+  function writeStorage(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      return false;
+    }
+    return true;
+  }
+
+  function throttle(callback) {
+    let scheduled = false;
+    return (...args) => {
+      if (scheduled) return;
+      scheduled = true;
+      requestAnimationFrame(() => {
+        scheduled = false;
+        callback(...args);
+      });
+    };
+  }
+
+  function updateToggleLabels() {
+    if (toggleThemeButton) {
+      toggleThemeButton.setAttribute('aria-label', currentTheme === 'dark' ? currentStrings.themeToLight : currentStrings.themeToDark);
+    }
+    if (toggleLanguageButton) {
+      toggleLanguageButton.setAttribute('aria-label', currentLanguage === ES_CLASS ? currentStrings.languageToEn : currentStrings.languageToEs);
+    }
+  }
+
+  function updateCarouselLabel() {
+    if (!carouselToggle) return;
+    carouselToggle.textContent = carouselPaused ? currentStrings.carouselPlay : currentStrings.carouselPause;
+  }
 
   function adjustMainContentPadding() {
     if (mainNav && mainElement) {
@@ -34,14 +101,17 @@ document.addEventListener('DOMContentLoaded', () => {
     currentTheme = theme;
     document.documentElement.setAttribute('data-theme', theme);
     if (toggleThemeButton) {
-      toggleThemeButton.innerHTML = theme === 'dark' ? sunIcon : moonIcon;
+      toggleThemeButton.textContent = theme === 'dark' ? sunIcon : moonIcon;
     }
-    localStorage.setItem('theme', theme);
+    writeStorage('theme', theme);
+    updateToggleLabels();
     // No es necesario llamar a adjustMainContentPadding aquí si la altura de la nav no cambia con el tema
   }
 
 
   function applyLanguage(lang) {
+    currentLanguage = lang;
+    currentStrings = UI_STRINGS[lang === ES_CLASS ? 'es' : 'en'];
     document.querySelectorAll(`.${ES_CLASS}, .${EN_CLASS}`).forEach(el => {
       el.classList.add(HIDDEN_CLASS);
     });
@@ -52,7 +122,9 @@ document.addEventListener('DOMContentLoaded', () => {
       toggleLanguageButton.textContent = lang === ES_CLASS ? 'EN' : 'ES';
     }
     document.documentElement.lang = lang;
-    localStorage.setItem('language', lang);
+    writeStorage('language', lang);
+    updateToggleLabels();
+    updateCarouselLabel();
     // No es necesario llamar a adjustMainContentPadding aquí si la altura de la nav no cambia con el idioma
   }
 
@@ -67,12 +139,11 @@ document.addEventListener('DOMContentLoaded', () => {
     toggleLanguageButton.addEventListener('click', () => {
       const newLanguage = currentLanguage === ES_CLASS ? EN_CLASS : ES_CLASS;
       applyLanguage(newLanguage);
-      currentLanguage = newLanguage; // Actualizar currentLanguage después de aplicar
     });
   }
 
   // Ajustar el padding en cada redimensionamiento de la ventana
-  window.addEventListener('resize', adjustMainContentPadding);
+  window.addEventListener('resize', throttle(adjustMainContentPadding));
 
   // Aplicar tema e idioma guardados al cargar la página
   applyTheme(currentTheme);
@@ -85,7 +156,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const perfilSection = document.getElementById('perfil');
       if (perfilSection) {
         // Usamos scrollIntoView con el offset ya manejado por scroll-margin-top
-        perfilSection.scrollIntoView({ behavior: 'smooth' });
+        perfilSection.scrollIntoView({ behavior: reduceMotionQuery.matches ? 'auto' : 'smooth' });
       }
     }, 100); // Un pequeño delay puede ayudar
   }
